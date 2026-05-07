@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="pig.png">
+<meta name="theme-color" content="#1D9E75">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>おこづかいアプリ</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--green:#1D9E75;--green-l:#E1F5EE;--green-m:#5DCAA5;--green-d:#0F6E56;--bg:#F4FAF7;--card:#fff;--text:#1a2e26;--text2:#5a7a6e;--text3:#9ab8ae;--border:rgba(0,0,0,0.08);--r:14px;--r-sm:10px;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:3rem;}
+
+/* ヘッダー */
+.header{background:var(--green);padding:1.25rem 1.25rem 3rem;position:relative;overflow:hidden;}
+.header::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:28px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0;}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;}
+.today-date{font-size:13px;color:rgba(255,255,255,0.85);font-weight:700;}
+.app-name{font-size:12px;color:rgba(255,255,255,0.6);font-weight:700;letter-spacing:.08em;}
+.amount-display{text-align:center;}
+.amount-month{font-size:14px;color:rgba(255,255,255,0.8);font-weight:600;margin-bottom:4px;}
+.amount-num{font-size:52px;font-weight:800;color:#fff;letter-spacing:-2px;line-height:1;}
+.amount-base{font-size:12px;color:rgba(255,255,255,0.65);margin-top:6px;}
+
+/* タブ */
+.tab-bar{display:flex;gap:8px;padding:1rem 1.25rem 0;}
+.tab{flex:1;padding:9px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;background:var(--card);color:var(--text2);cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;}
+.tab.active{background:var(--green);color:#fff;border-color:var(--green);}
+.tab-badge{display:inline-block;background:#FEF3C7;color:#92400E;font-size:10px;font-weight:800;padding:1px 5px;border-radius:8px;margin-left:3px;vertical-align:middle;}
+.tab.active .tab-badge{background:rgba(255,255,255,0.3);color:#fff;}
+
+.container{padding:0 1.25rem;}
+.sec-label{font-size:11px;font-weight:800;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin:1.25rem 0 .75rem;}
+.divider{height:1px;background:var(--border);margin:1.25rem 0;}
+
+/* お手伝いリスト */
+.chore-list{display:flex;flex-direction:column;gap:8px;}
+.chore-item{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all .15s;}
+.chore-item:active{transform:scale(.98);}
+.chore-item.checked{border-color:var(--green-m);background:var(--green-l);}
+.chore-check{width:24px;height:24px;border-radius:50%;border:2px solid #cde8e0;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;transition:all .15s;}
+.chore-item.checked .chore-check{background:var(--green);border-color:var(--green);}
+.chore-name{flex:1;font-size:15px;font-weight:700;color:var(--text);}
+.chore-item.checked .chore-name{color:var(--green-d);}
+.chore-badge{font-size:13px;font-weight:700;color:var(--text2);background:#f0f4f2;padding:3px 10px;border-radius:20px;}
+.chore-item.checked .chore-badge{background:var(--green);color:#fff;}
+
+.locked-banner{background:#fffbeb;border:1.5px solid #fde68a;border-radius:var(--r-sm);padding:10px 14px;font-size:13px;font-weight:600;color:#92400e;text-align:center;margin-bottom:1rem;}
+.approved-row{display:flex;justify-content:space-between;padding:11px 14px;background:var(--green-l);border:1.5px solid var(--green-m);border-radius:var(--r-sm);font-size:13px;color:var(--green-d);font-weight:700;margin-bottom:8px;}
+
+.memo-box{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);overflow:hidden;}
+.memo-box textarea{width:100%;padding:12px 14px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:var(--text);background:transparent;border:none;outline:none;resize:none;line-height:1.6;}
+.memo-box textarea::placeholder{color:var(--text3);}
+
+.submit-btn{width:100%;padding:16px;background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer;margin-top:.75rem;transition:all .15s;}
+.submit-btn:disabled{background:#c8e8dc;color:#9ab8ae;cursor:not-allowed;}
+.submit-btn:not(:disabled):active{transform:scale(.98);}
+.nav-btn{width:100%;padding:13px;background:var(--card);color:var(--text2);border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;}
+
+/* 申請一覧 */
+.req-item{padding:12px 14px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;border-left-width:3px;}
+.req-item.pending{border-left-color:#F59E0B;}
+.req-item.approved{border-left-color:var(--green);}
+.req-item.rejected{border-left-color:#EF4444;opacity:.65;}
+.req-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.req-chores{font-size:14px;font-weight:700;color:var(--text);}
+.req-amount{font-size:12px;color:var(--text2);}
+.req-memo{font-size:12px;color:var(--text2);background:var(--bg);border-radius:6px;padding:5px 8px;margin-top:5px;}
+.status-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
+.status-badge.pending{background:#FEF3C7;color:#92400E;}
+.status-badge.approved{background:var(--green-l);color:var(--green-d);}
+.status-badge.rejected{background:#FEE2E2;color:#991B1B;}
+
+/* 承認カード */
+.pending-card{background:var(--card);border:1.5px solid var(--border);border-left:3px solid #F59E0B;border-radius:var(--r-sm);padding:14px 16px;margin-bottom:10px;}
+.pending-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.pending-name{font-size:15px;font-weight:700;color:var(--text);}
+.pending-date{font-size:12px;color:var(--text3);}
+.pending-amount{font-size:13px;color:var(--text2);font-weight:600;margin-bottom:8px;}
+.pending-memo{font-size:13px;background:var(--bg);border-radius:6px;padding:7px 10px;color:var(--text2);margin-bottom:10px;}
+.pending-actions{display:flex;gap:8px;}
+.approve-btn{flex:1;padding:11px;background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.reject-btn{flex:1;padding:11px;background:var(--card);color:var(--text2);border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+
+/* 設定 */
+.settings-row{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--border);transition:background .15s;}
+.settings-row.dragging{opacity:0.4;background:var(--green-l);}
+.settings-row.drag-over{border-top:2px solid var(--green);}
+.drag-handle{font-size:18px;color:var(--text3);cursor:grab;padding:0 4px;flex-shrink:0;user-select:none;}
+.drag-handle:active{cursor:grabbing;}
+.settings-name{flex:1;font-size:14px;font-weight:700;color:var(--text);}
+.settings-amount{font-size:14px;font-weight:700;color:var(--text2);min-width:60px;text-align:right;}
+.icon-btn{width:30px;height:30px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.icon-btn.del{color:#EF4444;border-color:#FCA5A5;background:#FEF2F2;}
+.edit-input{flex:1;padding:5px 8px;border:1.5px solid var(--green-m);border-radius:8px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:var(--text);background:var(--card);}
+.add-form{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:1rem;margin-top:1rem;}
+.add-form input{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:var(--text);background:var(--bg);margin-bottom:8px;outline:none;}
+.add-form input:focus{border-color:var(--green-m);}
+.add-btn{width:100%;padding:12px;background:var(--green);color:#fff;border:none;border-radius:8px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.base-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:1rem;}
+.base-row input{width:110px;padding:7px 10px;border:1.5px solid var(--green-m);border-radius:8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:var(--text);text-align:right;background:var(--card);}
+.pin-change{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);}
+.pin-change input{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:var(--text);background:var(--bg);margin-bottom:8px;outline:none;}
+.pin-change button{width:100%;padding:12px;background:var(--text);color:#fff;border:none;border-radius:8px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.lock-btn-wrap{display:flex;justify-content:flex-end;margin-bottom:1rem;}
+.lock-btn{font-size:13px;color:var(--text2);background:var(--card);border:1.5px solid var(--border);border-radius:20px;padding:5px 14px;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;}
+
+/* PINモーダル */
+.pin-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:200;}
+.pin-modal{background:var(--card);border-radius:var(--r);padding:1.75rem 1.5rem;width:290px;text-align:center;border:1.5px solid var(--border);}
+.pin-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:4px;}
+.pin-sub{font-size:13px;color:var(--text3);margin-bottom:1.5rem;}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:1.25rem;}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--green-m);background:var(--bg);transition:all .15s;}
+.pin-dot.filled{background:var(--green);border-color:var(--green);}
+.pin-error{font-size:13px;color:#EF4444;font-weight:700;min-height:20px;margin-bottom:.75rem;}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
+.pin-key{padding:15px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:'Nunito',sans-serif;font-size:20px;font-weight:700;color:var(--text);background:var(--bg);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all .1s;}
+.pin-key:active{background:var(--green-l);transform:scale(.95);}
+.pin-cancel{width:100%;padding:10px;background:none;border:none;font-family:'Nunito',sans-serif;font-size:14px;color:var(--text3);cursor:pointer;margin-top:4px;}
+
+.empty-note{text-align:center;color:var(--text3);font-size:14px;font-weight:600;padding:1.5rem 0;}
+.loading{text-align:center;padding:2rem;color:var(--text3);font-size:14px;font-weight:600;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--green-d);color:#fff;padding:12px 24px;border-radius:100px;font-size:14px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:300;}
+.toast.show{opacity:1;}
+
+.screen{display:none;}
+.screen.active{display:block;}
+</style>
+</head>
+<body>
+
+<!-- ▼▼▼ Supabaseの情報をここに入力 ▼▼▼ -->
+<script>
+const SUPABASE_URL = 'https://vkrshomwgvgokaohljci.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrcnNob213Z3Znb2thb2hsamNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTgxNjAsImV4cCI6MjA5MTI5NDE2MH0.NfUg0RmeAXgxO9e5LnGqBsWuGTU9Pok-Qiv9qMBE9wg';
+</script>
+<!-- ▲▲▲ ここまで ▲▲▲ -->
+
+<!-- ヘッダー -->
+<div class="header">
+  <div class="header-top">
+    <span class="today-date" id="today-date"></span>
+    <span class="app-name">おこづかいアプリ</span>
+  </div>
+  <div class="amount-display">
+    <div class="amount-month" id="amount-month"></div>
+    <div class="amount-num" id="amount-num">¥--</div>
+    <div class="amount-base" id="amount-base"></div>
+  </div>
+</div>
+
+<!-- タブ -->
+<div class="tab-bar">
+  <div class="tab active" id="tab-child" onclick="switchTab('child')">大馳</div>
+  <div class="tab" id="tab-parent" onclick="tryUnlock('parent')">パパ&ママ <span id="pending-badge" class="tab-badge" style="display:none">0</span> 🔒</div>
+  <div class="tab" id="tab-settings" onclick="tryUnlock('settings')">設定 🔒</div>
+</div>
+
+<!-- 子供画面 -->
+<div class="screen active" id="screen-child">
+  <div class="container">
+    <div id="locked-banner" class="locked-banner" style="display:none">この月は終了しています。閲覧のみです。</div>
+    <div class="sec-label" id="chore-label">今日のお手伝い</div>
+    <div class="chore-list" id="chore-list"><div class="loading">読み込み中...</div></div>
+    <div id="submit-area">
+      <div class="sec-label" style="margin-top:1.25rem">ひとことメモ</div>
+      <div class="memo-box"><textarea id="memo" rows="3" placeholder="メッセージを入れてね（任意）"></textarea></div>
+      <button class="submit-btn" id="submit-btn" disabled onclick="submitChores()">申請する</button>
+    </div>
+    <div id="requests-section" style="display:none">
+      <div class="divider"></div>
+      <div class="sec-label">今月の申請一覧</div>
+      <div id="requests-list"></div>
+    </div>
+    <div id="nav-area"></div>
+  </div>
+</div>
+
+<!-- 親画面 -->
+<div class="screen" id="screen-parent">
+  <div class="container">
+    <div style="margin-top:1.25rem" class="lock-btn-wrap">
+      <button class="lock-btn" onclick="lockTab()">🔒 ロックする</button>
+    </div>
+    <div class="sec-label">承認待ち</div>
+    <div id="pending-list"><div class="loading">読み込み中...</div></div>
+    <div class="divider"></div>
+    <div class="sec-label">今月の申請一覧</div>
+    <div id="history-list"><div class="loading">読み込み中...</div></div>
+  </div>
+</div>
+
+<!-- 設定画面 -->
+<div class="screen" id="screen-settings">
+  <div class="container">
+    <div style="margin-top:1.25rem" class="lock-btn-wrap">
+      <button class="lock-btn" onclick="lockTab()">🔒 ロックする</button>
+    </div>
+    <div class="sec-label">基本設定</div>
+    <div class="base-row">
+      <span style="font-size:14px;font-weight:700">ベース金額（月）</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:13px;color:var(--text2)">¥</span>
+        <input type="number" id="base-input" value="10000" onchange="updateBase()" />
+      </div>
+    </div>
+    <div class="sec-label">お手伝いの種類</div>
+    <div id="settings-list"></div>
+    <div class="add-form">
+      <div style="font-size:11px;font-weight:800;color:var(--text3);letter-spacing:.08em;margin-bottom:8px">新しいお手伝いを追加</div>
+      <input type="text" id="new-name" placeholder="お手伝いの名前" />
+      <input type="number" id="new-amount" placeholder="金額（円）" />
+      <button class="add-btn" onclick="addChore()">追加する</button>
+    </div>
+    <div class="pin-change">
+      <div style="font-size:11px;font-weight:800;color:var(--text3);letter-spacing:.08em;margin-bottom:8px">PINコードの変更</div>
+      <input type="password" id="new-pin" maxlength="4" placeholder="新しい4桁のPIN" />
+      <button onclick="changePin()">PINを変更する</button>
+    </div>
+  </div>
+</div>
+
+<!-- PINモーダル -->
+<div class="pin-overlay" id="pin-overlay" style="display:none">
+  <div class="pin-modal">
+    <div class="pin-title">親モード</div>
+    <div class="pin-sub">PINコードを入力してください</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="pin-grid">
+      <button class="pin-key" onclick="pk('1')">1</button>
+      <button class="pin-key" onclick="pk('2')">2</button>
+      <button class="pin-key" onclick="pk('3')">3</button>
+      <button class="pin-key" onclick="pk('4')">4</button>
+      <button class="pin-key" onclick="pk('5')">5</button>
+      <button class="pin-key" onclick="pk('6')">6</button>
+      <button class="pin-key" onclick="pk('7')">7</button>
+      <button class="pin-key" onclick="pk('8')">8</button>
+      <button class="pin-key" onclick="pk('9')">9</button>
+      <button class="pin-key" onclick="pinClear()" style="font-size:13px">消去</button>
+      <button class="pin-key" onclick="pk('0')">0</button>
+      <button class="pin-key" onclick="pinDel()" style="font-size:18px">←</button>
+    </div>
+    <button class="pin-cancel" onclick="closePinModal()">キャンセル</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const DAYS=['日','月','火','水','木','金','土'];
+const MONTH_YEARS=[[2026,4],[2026,5],[2026,6],[2026,7],[2026,8],[2026,9],[2026,10],[2026,11],[2026,12],[2027,1],[2027,2],[2027,3]];
+const now=new Date();
+document.getElementById('today-date').textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日（'+DAYS[now.getDay()]+'）';
+const nextM=new Date(now.getFullYear(),now.getMonth()+1,1);
+const CURR=Math.max(0,MONTH_YEARS.findIndex(([y,m])=>y===nextM.getFullYear()&&m===nextM.getMonth()+1));
+function nextMonthLabel(i){const[y,m]=MONTH_YEARS[i];return(y===now.getFullYear()?'':y+'年')+m+'月';}
+function mlabel(i){const[y,m]=MONTH_YEARS[i];return y+'年'+m+'月';}
+function fmt(n){return '¥'+Math.round(n).toLocaleString();}
+function isLocked(i){return i<CURR;}
+function todayStr(){return(now.getMonth()+1)+'月'+now.getDate()+'日';}
+
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let viewIdx=CURR, checked=new Set(), chores=[], base=10000, monthBonus=0;
+let pinBuf='', pendingTab='', unlocked=false, editingId=null;
+
+// ---- PIN ----
+function tryUnlock(tab){
+  if(unlocked){openTab(tab);return;}
+  pendingTab=tab; pinBuf=''; updateDots();
+  document.getElementById('pin-error').textContent='';
+  document.getElementById('pin-overlay').style.display='flex';
+}
+function closePinModal(){document.getElementById('pin-overlay').style.display='none';}
+async function pk(d){
+  if(pinBuf.length>=4)return;
+  pinBuf+=d; updateDots();
+  if(pinBuf.length===4){
+    setTimeout(async()=>{
+      const{data}=await sb.from('settings').select('value').eq('key','pin').single();
+      const currentPin=data?.value||'1234';
+      if(pinBuf===currentPin){
+        unlocked=true; closePinModal(); openTab(pendingTab);
+      } else {
+        document.getElementById('pin-error').textContent='PINが違います';
+        pinBuf=''; updateDots();
+      }
+    },200);
+  }
+}
+function pinDel(){pinBuf=pinBuf.slice(0,-1);updateDots();}
+function pinClear(){pinBuf='';updateDots();}
+function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).classList.toggle('filled',i<pinBuf.length);}
+function lockTab(){unlocked=false;switchTab('child');showToast('ロックしました');}
+
+// ---- タブ ----
+function switchTab(tab){
+  if((tab==='parent'||tab==='settings')&&!unlocked){tryUnlock(tab);return;}
+  openTab(tab);
+}
+function openTab(tab){
+  ['child','parent','settings'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+    document.getElementById('screen-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='child')renderChild();
+  if(tab==='parent')renderParent();
+  if(tab==='settings')renderSettings();
+}
+
+// ---- データ取得 ----
+async function loadBase(){
+  const[c,s,m]=await Promise.all([
+    sb.from('chores').select('*').order('sort_order',{nullsFirst:true}).order('id'),
+    sb.from('settings').select('*').eq('key','base').single(),
+    sb.from('months').select('bonus').eq('idx',viewIdx).single()
+  ]);
+  chores=c.data||[];
+  base=parseInt(s.data?.value)||10000;
+  monthBonus=m.data?.bonus||0;
+}
+
+// ---- 子供画面 ----
+async function renderChild(){
+  await loadBase();
+  const{data:reqs}=await sb.from('requests').select('*').eq('month_idx',viewIdx).order('created_at',{ascending:false});
+  const requests=reqs||[];
+  const locked=isLocked(viewIdx), isCurr=viewIdx===CURR;
+
+  document.getElementById('amount-month').textContent=(isCurr?nextMonthLabel(viewIdx):mlabel(viewIdx))+'のおこづかい';
+  const preview=locked?0:Array.from(checked).reduce((s,id)=>s+(chores.find(c=>c.id===id)?.amount||0),0);
+  document.getElementById('amount-num').textContent=fmt(base+monthBonus+preview);
+  let sub='ベース '+fmt(base);
+  if(monthBonus>0)sub+='　ボーナス +'+fmt(monthBonus);
+  if(preview>0)sub+='　申請予定 +'+fmt(preview);
+  document.getElementById('amount-base').textContent=sub;
+
+  document.getElementById('locked-banner').style.display=locked?'':'none';
+  document.getElementById('chore-label').textContent=locked?'承認済みのお手伝い':'今日のお手伝い';
+
+  const list=document.getElementById('chore-list');
+  if(locked){
+    const approved=requests.filter(r=>r.status==='approved');
+    list.innerHTML=approved.length?approved.map(a=>`<div class="approved-row"><span>${a.chore_names}</span><span>+${fmt(a.total)}</span></div>`).join(''):'<div class="empty-note">記録なし</div>';
+  } else {
+    list.innerHTML=chores.length?chores.map(c=>`<div class="chore-item${checked.has(c.id)?' checked':''}" onclick="toggle(${c.id})"><div class="chore-check">${checked.has(c.id)?'✓':''}</div><span class="chore-name">${c.name}</span><span class="chore-badge">+${fmt(c.amount)}</span></div>`).join(''):'<div class="empty-note">お手伝いが登録されていません</div>';
+  }
+
+  document.getElementById('submit-area').style.display=locked?'none':'';
+  if(!locked)document.getElementById('submit-btn').disabled=checked.size===0;
+
+  const reqSection=document.getElementById('requests-section');
+  if(isCurr){
+    reqSection.style.display='';
+    const labels={pending:'承認待ち',approved:'承認済み',rejected:'却下'};
+    document.getElementById('requests-list').innerHTML=requests.length?requests.map(r=>`<div class="req-item ${r.status}"><div class="req-header"><span class="req-chores">${r.chore_names}</span><span class="status-badge ${r.status}">${labels[r.status]}</span></div><div class="req-amount">+${fmt(r.total)}　<span style="opacity:.6">${r.date_label}</span></div>${r.memo?`<div class="req-memo">${r.memo}</div>`:''}</div>`).join(''):'<div class="empty-note">まだ申請はありません</div>';
+  } else { reqSection.style.display='none'; }
+
+  const nav=document.getElementById('nav-area');
+  if(isCurr&&CURR>0)nav.innerHTML=`<button class="nav-btn" onclick="goMonth(${CURR-1})">← 前の月を見る</button>`;
+  else if(!isCurr)nav.innerHTML=`<button class="nav-btn" onclick="goMonth(${CURR})">今月に戻る →</button>`;
+  else nav.innerHTML='';
+}
+
+function toggle(id){if(isLocked(viewIdx))return;checked.has(id)?checked.delete(id):checked.add(id);renderChild();}
+function goMonth(i){viewIdx=i;checked.clear();renderChild();}
+
+async function submitChores(){
+  if(!checked.size)return;
+  const items=Array.from(checked).map(id=>chores.find(c=>c.id===id)).filter(Boolean);
+  const{error}=await sb.from('requests').insert({month_idx:CURR,chore_ids:Array.from(checked),chore_names:items.map(c=>c.name).join('・'),total:items.reduce((s,c)=>s+c.amount,0),memo:document.getElementById('memo').value.trim(),status:'pending',date_label:todayStr()});
+  if(error){showToast('エラーが発生しました');return;}
+  checked.clear();document.getElementById('memo').value='';
+  await renderChild();updateBadge();showToast('申請しました！親の承認を待ってね');
+  // ntfy通知
+  fetch('https://ntfy.sh/okozukai_daichi', {
+    method:'POST',
+    body:'大馳から申請が届きました！確認してね🐷',
+    headers:{
+      'Click':'https://warm-jalebi-fe115c.netlify.app/'
+    }
+  }).catch(()=>{});
+}
+
+// ---- 親画面 ----
+async function renderParent(){
+  await loadBase();
+  const{data:reqs}=await sb.from('requests').select('*').eq('month_idx',CURR).order('created_at',{ascending:false});
+  const requests=reqs||[];
+  const pending=requests.filter(r=>r.status==='pending');
+  const labels={pending:'承認待ち',approved:'承認済み',rejected:'却下'};
+
+  document.getElementById('pending-list').innerHTML=pending.length?pending.map(p=>`
+    <div class="pending-card">
+      <div class="pending-header"><span class="pending-name">${p.chore_names}</span><span class="pending-date">${p.date_label}</span></div>
+      <div class="pending-amount">+${fmt(p.total)}</div>
+      ${p.memo?`<div class="pending-memo">${p.memo}</div>`:''}
+      <div class="pending-actions">
+        <button class="approve-btn" onclick="approve(${p.id})">承認する</button>
+        <button class="reject-btn" onclick="reject(${p.id})">却下</button>
+      </div>
+    </div>`).join(''):'<div class="empty-note">承認待ちはありません</div>';
+
+  document.getElementById('history-list').innerHTML=requests.length?requests.map(r=>`<div class="req-item ${r.status}"><div class="req-header"><span class="req-chores">${r.chore_names}</span><div style="display:flex;align-items:center;gap:6px"><span class="status-badge ${r.status}">${labels[r.status]}</span>${r.status!=='pending'?`<button onclick="deleteRequest(${r.id},${r.total},'${r.status}')" style="width:22px;height:22px;border:none;background:#FEE2E2;color:#991B1B;border-radius:6px;font-size:11px;cursor:pointer;flex-shrink:0">✕</button>`:''}</div></div><div class="req-amount">+${fmt(r.total)}　<span style="opacity:.6">${r.date_label}</span></div>${r.memo?`<div class="req-memo">${r.memo}</div>`:''}</div>`).join(''):'<div class="empty-note">まだ申請はありません</div>';
+
+  updateBadge(pending.length);
+}
+
+async function approve(id){
+  const{data:req}=await sb.from('requests').select('*').eq('id',id).single();
+  if(!req)return;
+  const{data:m}=await sb.from('months').select('bonus').eq('idx',CURR).single();
+  await Promise.all([
+    sb.from('requests').update({status:'approved'}).eq('id',id),
+    sb.from('months').upsert({idx:CURR,bonus:(m?.bonus||0)+req.total})
+  ]);
+  await renderParent(); renderChild();
+  showToast(`+${fmt(req.total)} 承認しました`);
+}
+async function reject(id){
+  await sb.from('requests').update({status:'rejected'}).eq('id',id);
+  await renderParent(); renderChild();
+  showToast('却下しました');
+}
+
+// ---- 設定画面 ----
+async function renderSettings(){
+  await loadBase();
+  document.getElementById('base-input').value=base;
+  document.getElementById('settings-list').innerHTML=chores.map(c=>`
+    <div class="settings-row" id="row-${c.id}" draggable="true" data-id="${c.id}">
+      <span class="drag-handle">☰</span>
+      <span class="settings-name">${c.name}</span>
+      <span class="settings-amount">+${fmt(c.amount)}</span>
+      <button class="icon-btn" onclick="startEdit(${c.id},'${c.name.replace(/'/g,"\\'")}',${ c.amount})" style="color:#1D9E75;border-color:#5DCAA5;background:#E1F5EE">✎</button>
+      <button class="icon-btn del" onclick="deleteChore(${c.id})">✕</button>
+    </div>`).join('');
+  setTimeout(initDrag,0);
+}
+
+function initDrag(){
+  const list=document.getElementById('settings-list');
+  let dragSrc=null;
+  list.querySelectorAll('.settings-row[draggable]').forEach(row=>{
+    row.addEventListener('dragstart',e=>{
+      dragSrc=row;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed='move';
+    });
+    row.addEventListener('dragend',()=>{
+      row.classList.remove('dragging');
+      list.querySelectorAll('.settings-row').forEach(r=>r.classList.remove('drag-over'));
+    });
+    row.addEventListener('dragover',e=>{
+      e.preventDefault();
+      list.querySelectorAll('.settings-row').forEach(r=>r.classList.remove('drag-over'));
+      if(row!==dragSrc)row.classList.add('drag-over');
+    });
+    row.addEventListener('drop',async e=>{
+      e.preventDefault();
+      if(!dragSrc||dragSrc===row)return;
+      row.classList.remove('drag-over');
+      // 順番を取得して並び替え
+      const rows=[...list.querySelectorAll('.settings-row[data-id]')];
+      const ids=rows.map(r=>parseInt(r.dataset.id));
+      const fromIdx=ids.indexOf(parseInt(dragSrc.dataset.id));
+      const toIdx=ids.indexOf(parseInt(row.dataset.id));
+      ids.splice(fromIdx,1);
+      ids.splice(toIdx,0,parseInt(dragSrc.dataset.id));
+      // Supabaseに順番を保存
+      await Promise.all(ids.map((id,i)=>sb.from('chores').update({sort_order:i}).eq('id',id)));
+      await renderSettings();renderChild();
+    });
+  });
+}
+async function addChore(){
+  const name=document.getElementById('new-name').value.trim();
+  const amount=parseInt(document.getElementById('new-amount').value);
+  if(!name||isNaN(amount)||amount<0){showToast('名前と金額を入力してください');return;}
+  await sb.from('chores').insert({name,amount});
+  document.getElementById('new-name').value='';
+  document.getElementById('new-amount').value='';
+  await renderSettings();renderChild();showToast(`「${name}」を追加しました`);
+}
+
+function startEdit(id, name, amount){
+  const row = document.getElementById('row-'+id);
+  if(!row) return;
+  row.innerHTML = `
+    <input class="edit-input" id="en-${id}" value="${name}" style="flex:1" />
+    <input class="edit-input" id="ea-${id}" type="number" value="${amount}" style="width:75px;flex:none;text-align:right" />
+    <button class="icon-btn" onclick="saveEdit(${id})" style="color:#1D9E75;border-color:#5DCAA5;background:#E1F5EE">✓</button>
+    <button class="icon-btn" onclick="renderSettings()">✕</button>
+  `;
+}
+async function saveEdit(id){
+  const name=document.getElementById('en-'+id)?.value.trim();
+  const amount=parseInt(document.getElementById('ea-'+id)?.value);
+  if(!name||isNaN(amount)||amount<0){showToast('正しく入力してください');return;}
+  await sb.from('chores').update({name,amount}).eq('id',id);
+  await renderSettings();renderChild();showToast('更新しました');
+}
+async function deleteChore(id){
+  await sb.from('chores').delete().eq('id',id);
+  await renderSettings();renderChild();showToast('削除しました');
+}
+
+async function updateBase(){
+  const v=parseInt(document.getElementById('base-input').value);
+  if(isNaN(v)||v<0)return;
+  await sb.from('settings').upsert({key:'base',value:String(v)});
+  await renderChild();showToast('ベース金額を更新しました');
+}
+
+async function changePin(){
+  const np=document.getElementById('new-pin').value.trim();
+  if(!/^\d{4}$/.test(np)){showToast('4桁の数字で入力してください');return;}
+  await sb.from('settings').upsert({key:'pin',value:np});
+  document.getElementById('new-pin').value='';
+  showToast('PINを変更しました');
+}
+
+function updateBadge(n){
+  if(n===undefined)sb.from('requests').select('id').eq('month_idx',CURR).eq('status','pending').then(({data})=>{
+    const b=document.getElementById('pending-badge');
+    const cnt=data?.length||0;
+    if(cnt>0){b.style.display='';b.textContent=cnt;}else b.style.display='none';
+  });
+  else{
+    const b=document.getElementById('pending-badge');
+    if(n>0){b.style.display='';b.textContent=n;}else b.style.display='none';
+  }
+}
+
+async function deleteRequest(id, total, status){
+  if(!confirm('この申請を削除しますか？')) return;
+  // 承認済みの場合はボーナスも戻す
+  if(status==='approved'){
+    const{data:m}=await sb.from('months').select('bonus').eq('idx',CURR).single();
+    const newBonus=Math.max(0,(m?.bonus||0)-total);
+    await sb.from('months').upsert({idx:CURR,bonus:newBonus});
+  }
+  await sb.from('requests').delete().eq('id',id);
+  await renderParent(); renderChild();
+  showToast('削除しました');
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+// リアルタイム更新
+sb.channel('app-sync')
+  .on('postgres_changes',{event:'*',schema:'public',table:'requests'},()=>{renderChild();renderParent();updateBadge();})
+  .on('postgres_changes',{event:'*',schema:'public',table:'months'},()=>{renderChild();renderParent();})
+  .subscribe();
+
+renderChild();updateBadge();
+</script>
+</body>
+</html>
